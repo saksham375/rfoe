@@ -40,7 +40,7 @@ services:
   # ---------------------------------------------------------------
   # React + Vite frontend (static site served by Render CDN)
   # ---------------------------------------------------------------
-  - type: static
+  - type: static-site
     name: rfoe-frontend
     rootDir: frontend
     buildCommand: npm install && npm run build
