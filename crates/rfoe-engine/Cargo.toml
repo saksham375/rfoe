@@ -1,0 +1,18 @@
+[package]
+name = "rfoe-engine"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Pure-Rust H3 hexagonal geospatial grid (no C bindings)
+h3o = "0.6"
+# Haversine great-circle distance between lat/lon points
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+proptest = "1.4"
+criterion = "0.5"
+
+[[bench]]
+name = "engine_bench"
+harness = false

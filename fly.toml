@@ -1,0 +1,48 @@
+# fly.toml — Fly.io deployment config for RFOE API
+#
+# Deploy with: fly launch (first time) then fly deploy
+#
+# Note: On Fly.io, Postgres and Redis should be provisioned as separate
+# managed services (fly postgres create, fly redis create) and attached
+# to this app. Set DATABASE_URL and REDIS_URL via `fly secrets set`.
+
+app = "rfoe-api"
+primary_region = "iad"
+
+[build]
+  dockerfile = "crates/rfoe-api/Dockerfile"
+
+[env]
+  DATABASE_URL = "postgres://rfoe:rfoe@localhost:5432/rfoe"
+  REDIS_URL = "redis://localhost:6379"
+
+[experimental]
+  auto_rollback = true
+
+[[services]]
+  internal_port = 8080
+  external_port = 8080
+  protocol = "tcp"
+
+  # HTTP health check
+  [services.http_checks]
+  interval = "10s"
+  timeout = "2s"
+  endpoints = ["/healthz"]
+
+  [[services.ports]]
+  port = 8080
+  handlers = ["http"]
+
+  [[services.ports]]
+  port = 50051
+  handlers = ["tls", "http"]
+
+[[services]]
+  internal_port = 50051
+  external_port = 50051
+  protocol = "tcp"
+
+  [[services.ports]]
+  port = 50051
+  handlers = ["tls", "http"]

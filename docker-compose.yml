@@ -1,0 +1,108 @@
+version: "3.8"
+
+services:
+  # ---------------------------------------------------------------
+  # Database
+  # ---------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: rfoe-postgres
+    environment:
+      POSTGRES_USER: rfoe
+      POSTGRES_PASSWORD: rfoe
+      POSTGRES_DB: rfoe
+    ports:
+      - "5432:5432"
+    volumes:
+      - rfoe-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rfoe -d rfoe"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------
+  # Cache / weather store
+  # ---------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: rfoe-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------
+  # Rust API (REST + gRPC)
+  # ---------------------------------------------------------------
+  rfoe-api:
+    build:
+      context: ..
+      dockerfile: crates/rfoe-api/Dockerfile
+    container_name: rfoe-api
+    ports:
+      - "8080:8080"   # REST + Swagger UI
+      - "50051:50051" # gRPC
+    environment:
+      DATABASE_URL: postgres://rfoe:rfoe@postgres:5432/rfoe
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------
+  # React + Vite + Mapbox frontend (served via nginx)
+  # ---------------------------------------------------------------
+  rfoe-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: rfoe-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      rfoe-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------
+  # Observability: Prometheus (metrics)
+  # ---------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: rfoe-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------
+  # Observability: Grafana (dashboards)
+  # ---------------------------------------------------------------
+  grafana:
+    image: grafana/grafana-oss:11.0.0
+    container_name: rfoe-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - rfoe-grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  rfoe-postgres-data:
+  rfoe-grafana-data:

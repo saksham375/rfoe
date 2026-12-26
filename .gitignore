@@ -1,0 +1,58 @@
+# ==============================================================================
+# RFOE — Route & Fuel Optimization Engine
+# Root .gitignore
+# ==============================================================================
+
+# --- Rust / Cargo -------------------------------------------------------------
+target/
+**/target/
+Cargo.lock
+# Cargo.lock is intentionally ignored here? -> NO: keep Cargo.lock tracked for reproducible builds.
+# Uncomment if you prefer NOT tracking Cargo.lock:
+# Cargo.lock
+
+# --- Node / frontend ----------------------------------------------------------
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+frontend/.env        # local secrets — see frontend/.env.example
+
+# --- Environment / secrets ----------------------------------------------------
+.env
+.env.*
+!.env.example        # keep the example, track the template
+!.env.sample
+
+# --- Build / artifact outputs -------------------------------------------------
+*.rs.bak
+*.orig
+*.rej
+crash.reports/
+
+# --- IDE / editors ------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- OS -----------------------------------------------------------------------
+.DS_Store
+.Trash
+Spotlight-V100
+TemporaryItems
+
+# --- Test / coverage artifacts ------------------------------------------------
+coverage/
+lcov.info
+
+# --- Docs / benchmarks (kept, copied from target/criterion) -------------------
+# docs/benchmarks/  <-- tracked intentionally; do NOT ignore
+
+# ==============================================================================
+# End of .gitignore
+# ==============================================================================

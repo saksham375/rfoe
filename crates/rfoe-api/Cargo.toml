@@ -1,0 +1,44 @@
+[package]
+name = "rfoe-api"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Workspace engine (pure logic, fully unit-tested)
+rfoe-engine = { path = "../rfoe-engine" }
+
+# Web framework
+axum = { version = "0.8", features = ["macros"] }
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.5", features = ["cors"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+# Database + cache
+sqlx = { version = "0.8", features = ["postgres", "runtime-tokio-rustls", "migrate", "uuid"] }
+redis = "0.24"
+h3o = "0.6"
+
+# OpenAPI / Swagger docs
+utoipa = "5"
+
+# Weather ingestion from Open-Meteo (free, no API key)
+reqwest = { version = "0.12", features = ["json"] }
+
+# Logging / env
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+opentelemetry = { version = "0.33", features = ["trace"] }
+opentelemetry_sdk = { version = "0.33", features = ["trace"] }
+opentelemetry-otlp = { version = "0.33", features = ["grpc-tonic", "trace"] }
+dotenvy = "0.15"
+anyhow = "1"
+
+# gRPC (tonic) for low-latency binary protocol communication
+tonic = "0.12"
+prost = "0.13"
+
+# gRPC codegen (build-only)
+[build-dependencies]
+tonic-build = "0.12"

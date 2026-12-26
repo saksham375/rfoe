@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package rfoe;
+
+// A geographic point.
+message GeoPoint {
+  double lat = 1;
+  double lon = 2;
+}
+
+// A maritime vessel.
+message Vessel {
+  string vessel_id = 1;
+  string vessel_type = 2;
+  double base_burn_rate = 3;
+  double max_deadweight = 4;
+  double current_load = 5;
+}
+
+// Request for creating a vessel.
+message CreateVesselRequest {
+  string vessel_type = 1;
+  double base_burn_rate = 2;
+  double max_deadweight = 3;
+  double current_load = 4;
+}
+
+// Request for route optimization.
+message OptimizeRouteRequest {
+  string vessel_id = 1;
+  GeoPoint origin = 2;
+  GeoPoint destination = 3;
+  double target_speed = 4;
+  double current_load = 5;
+}
+
+// One waypoint in the returned route.
+message Waypoint {
+  double lat = 1;
+  double lon = 2;
+  double intensity = 3;
+}
+
+// Response for route optimization.
+message OptimizeRouteResponse {
+  string route_id = 1;
+  double total_fuel_estimate = 2;
+  double total_co2_estimate = 3;
+  repeated Waypoint waypoints = 4;
+  uint64 execution_time_ms = 5;
+}
+
+// Health check response.
+message HealthResponse {
+  string status = 1;
+  string service = 2;
+}
+
+// Empty message for requests with no body.
+message Empty {}
+
+// GetVesselRequest
+message GetVesselRequest {
+  string vessel_id = 1;
+}
+
+message ListVesselsRequest {}
+
+message ListVesselsResponse {
+  repeated Vessel vessels = 1;
+}
+
+message HealthRequest {}
+
+// The Route & Fuel Optimization Engine service.
+//
+// Exposes the same capabilities as the REST API over a low-latency binary
+// gRPC protocol, suitable for edge-to-cloud industrial IoT communication.
+service RouteOptimization {
+  rpc OptimizeRoute(OptimizeRouteRequest) returns (OptimizeRouteResponse);
+  rpc GetVessel(GetVesselRequest) returns (Vessel);
+  rpc ListVessels(ListVesselsRequest) returns (ListVesselsResponse);
+  rpc CreateVessel(CreateVesselRequest) returns (Vessel);
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
