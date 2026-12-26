@@ -2,7 +2,7 @@
 #
 # Free tier (no credit card required):
 #   - Web Service: spins down after 15 min idle, 512 MB RAM
-#   - Static Site: free, global CDN
+#   - Static Site: create separately in Render dashboard (not supported in blueprints)
 #   - Postgres/Redis: may require paid plan on new accounts —
 #     set DATABASE_URL / REDIS_URL manually in Render dashboard if needed.
 #
@@ -35,23 +35,6 @@ services:
       - key: ENABLE_GRPC
         value: "false"
     healthCheckPath: /healthz
-    # Render sets PORT automatically; app reads it via http_port()
-
-  # ---------------------------------------------------------------
-  # React + Vite frontend (static site served by Render CDN)
-  # ---------------------------------------------------------------
-  - type: static-site
-    name: rfoe-frontend
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    envVars:
-      - key: VITE_API_BASE
-        value: https://rfoe-api.onrender.com
-      - key: VITE_MAPBOX_TOKEN
-        sync: false
-        # ^^ Set this manually in Render dashboard:
-        #    Get a free token at https://account.mapbox.com/access-tokens/
 
 databases:
   # ---------------------------------------------------------------
