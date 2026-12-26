@@ -1,8 +1,14 @@
 import mapboxgl from 'mapbox-gl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Waypoint } from '../api/client';
 
-mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN || '';
+const TOKEN_STORAGE_KEY = 'rfoe_mapbox_token';
+
+function getToken(): string {
+  return import.meta.env.VITE_MAPBOX_TOKEN || localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+}
+
+mapboxgl.accessToken = getToken();
 
 interface MapViewProps {
   origin: { lat: number; lon: number } | null;
@@ -17,6 +23,7 @@ export function MapView({ origin, destination, onOriginChange, onDestinationChan
   const originMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const destMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [tokenReady, setTokenReady] = useState<boolean>(!!getToken());
 
   // --- color helpers (green → yellow → red) ---
   const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -32,8 +39,18 @@ export function MapView({ origin, destination, onOriginChange, onDestinationChan
     return `rgb(${Math.round(lerp(245, 239, s))},${Math.round(lerp(158, 68, s))},${Math.round(lerp(11, 68, s))})`;
   };
 
+  // Listen for token set from TokenBanner
   useEffect(() => {
-    if (!containerRef.current || mapRef.current || !import.meta.env.VITE_MAPBOX_TOKEN) return;
+    const handler = () => {
+      mapboxgl.accessToken = getToken();
+      setTokenReady(true);
+    };
+    window.addEventListener('mapbox-token-set', handler);
+    return () => window.removeEventListener('mapbox-token-set', handler);
+  }, []);
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current || !tokenReady) return;
     const map = new mapboxgl.Map({
       container: containerRef.current,
       style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
@@ -80,7 +97,7 @@ export function MapView({ origin, destination, onOriginChange, onDestinationChan
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [tokenReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -117,7 +134,7 @@ export function MapView({ origin, destination, onOriginChange, onDestinationChan
     }
   }, [route, origin, destination]);
 
-  if (!import.meta.env.VITE_MAPBOX_TOKEN) {
+  if (!tokenReady) {
     return (
       <div className="map-wrap">
         <div style={{
@@ -128,7 +145,7 @@ export function MapView({ origin, destination, onOriginChange, onDestinationChan
           <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🗺️</div>
           <div style={{ fontWeight: 500 }}>Mapbox token required</div>
           <div style={{ fontSize: '0.875rem', color: 'var(--dim-ink)', marginTop: '0.25rem' }}>
-            Set VITE_MAPBOX_TOKEN in .env and restart.
+            Add your token in the banner above, or set VITE_MAPBOX_TOKEN in .env and restart.
           </div>
         </div>
       </div>
