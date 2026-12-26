@@ -1,0 +1,67 @@
+# render.yaml — Render.com deployment definition for RFOE
+#
+# Free tier (no credit card required):
+#   - Web Service: spins down after 15 min idle, 512 MB RAM
+#   - Static Site: free, global CDN
+#   - Postgres/Redis: may require paid plan on new accounts —
+#     set DATABASE_URL / REDIS_URL manually in Render dashboard if needed.
+#
+# Deploy: connect GitHub repo saksham375/rfoe in Render dashboard.
+
+services:
+  # ---------------------------------------------------------------
+  # Rust API (Axum REST on PORT, gRPC disabled on free tier)
+  # ---------------------------------------------------------------
+  - type: web
+    name: rfoe-api
+    env: rust
+    rootDir: .
+    # protoc is needed by tonic-build; install via apt in build step
+    buildCommand: >
+      apt-get update &&
+      apt-get install -y protobuf-compiler pkg-config libssl-dev &&
+      cargo build --release -p rfoe-api
+    startCommand: ./target/release/rfoe-api
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rfoe-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: rfoe-redis
+          property: connectionString
+      - key: ENABLE_GRPC
+        value: "false"
+    healthCheckPath: /healthz
+    # Render sets PORT automatically; app reads it via http_port()
+
+  # ---------------------------------------------------------------
+  # React + Vite frontend (static site served by Render CDN)
+  # ---------------------------------------------------------------
+  - type: static
+    name: rfoe-frontend
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_BASE
+        value: https://rfoe-api.onrender.com
+      - key: VITE_MAPBOX_TOKEN
+        sync: false
+        # ^^ Set this manually in Render dashboard:
+        #    Get a free token at https://account.mapbox.com/access-tokens/
+
+databases:
+  # ---------------------------------------------------------------
+  # PostgreSQL (vessel data) — try free tier; fallback to Supabase/Neon
+  # ---------------------------------------------------------------
+  - name: rfoe-db
+    plan: free
+
+  # ---------------------------------------------------------------
+  # Redis (weather cache) — try free tier; app falls back to synthetic
+  # ---------------------------------------------------------------
+  - name: rfoe-redis
+    plan: free

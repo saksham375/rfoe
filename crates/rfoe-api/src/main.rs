@@ -17,8 +17,15 @@ use tokio::net::TcpListener;
 use tracing::info;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-const HTTP_PORT: u16 = 8080;
 const GRPC_PORT: u16 = 50051;
+
+/// HTTP port — Render sets PORT automatically; falls back to 8080 locally.
+fn http_port() -> u16 {
+    std::env::var("PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(8080)
+}
 
 /// Initialize OpenTelemetry tracing with an OTLP/gRPC exporter.
 ///
@@ -89,28 +96,20 @@ async fn main() -> Result<()> {
     let weather_service = WeatherService::new(redis_client.clone());
     let state = AppState::new(db, redis_client, weather_service);
 
-    // ---- gRPC server ----
-    let grpc_state = state.clone();
-    let grpc_addr: SocketAddr = format!("0.0.0.0:{GRPC_PORT}").parse()?;
-    let grpc_service = RouteService::new(grpc_state);
-    let grpc_future = async move {
-        tonic::transport::Server::builder()
-            .add_service(
-                rfoe_api::route_optimization_server::RouteOptimizationServer::new(grpc_service)
-            )
-            .serve(grpc_addr)
-            .await
-            .map_err(|e| anyhow::anyhow!("gRPC server error: {e}"))
-    };
-    info!("RFOE gRPC listening on http://0.0.0.0:{GRPC_PORT}");
+    // ---- gRPC server (optional; disabled on single-port platforms like Render free tier) ----
+    let enable_grpc = std::env::var("ENABLE_GRPC")
+        .ok()
+        .and_then(|v| v.parse::<bool>().ok())
+        .unwrap_or(false);
 
     // ---- Axum REST server ----
-    let http_state = state;
-    let http_addr: SocketAddr = format!("0.0.0.0:{HTTP_PORT}").parse()?;
+    let http_port = http_port();
+    let http_state = state.clone();
+    let http_addr: SocketAddr = format!("0.0.0.0:{http_port}").parse()?;
     let listener = TcpListener::bind(http_addr).await?;
-    info!("RFOE REST listening on http://0.0.0.0:{HTTP_PORT}");
-    info!("Swagger UI at http://0.0.0.0:{HTTP_PORT}/swagger-ui");
-    info!("OpenAPI at http://0.0.0.0:{HTTP_PORT}/api-docs/openapi.json");
+    info!("RFOE REST listening on http://0.0.0.0:{http_port}");
+    info!("Swagger UI at http://0.0.0.0:{http_port}/swagger-ui");
+    info!("OpenAPI at http://0.0.0.0:{http_port}/api-docs/openapi.json");
 
     let http_future = async move {
         axum::serve(listener, app(http_state))
@@ -118,10 +117,29 @@ async fn main() -> Result<()> {
             .map_err(|e| anyhow::anyhow!("HTTP server error: {e}"))
     };
 
-    // Run both servers concurrently.
-    tokio::select! {
-        res = grpc_future => res?,
-        res = http_future => res?,
+    // Run both servers concurrently when gRPC is enabled, otherwise just HTTP.
+    if enable_grpc {
+        let grpc_state = state.clone();
+        let grpc_addr: SocketAddr = format!("0.0.0.0:{GRPC_PORT}").parse()?;
+        let grpc_service = RouteService::new(grpc_state);
+        let grpc_future = async move {
+            tonic::transport::Server::builder()
+                .add_service(
+                    rfoe_api::route_optimization_server::RouteOptimizationServer::new(grpc_service)
+                )
+                .serve(grpc_addr)
+                .await
+                .map_err(|e| anyhow::anyhow!("gRPC server error: {e}"))
+        };
+        info!("RFOE gRPC listening on http://0.0.0.0:{GRPC_PORT}");
+        
+        tokio::select! {
+            res = grpc_future => res?,
+            res = http_future => res?,
+        }
+    } else {
+        info!("gRPC disabled (ENABLE_GRPC not set)");
+        http_future.await.map_err(|e| anyhow::anyhow!("HTTP server error: {e}"))?;
     }
 
     Ok(())
