@@ -32,13 +32,13 @@ mathematically-grounded simulation system** built end to end:
 
 ```mermaid
 flowchart TD
-    Client[React + Vite + Mapbox GL JS<br/>localhost:5173 / :80]
-    REST[REST API — Axum<br/>:8080]
-    GRPC[gRPC API — tonic<br/>:50051]
-    Engine[A* Router · H3 grid ·<br/>physics cost function<br/>(rfoe-engine)]
-    PG[(PostgreSQL<br/>vessels)]
-    RD[(Redis<br/>weather cache)]
-    OTEL[OpenTelemetry<br/>OTLP → :4317]
+    Client[React + Vite + Mapbox GL JS — :5173 / :80]
+    REST[REST API — Axum — :8080]
+    GRPC[gRPC API — tonic — :50051]
+    Engine[A* Router · H3 grid · physics cost function (rfoe-engine)]
+    PG[(PostgreSQL — vessels)]
+    RD[(Redis — weather cache)]
+    OTEL[OpenTelemetry — OTLP → :4317]
     Prom[Prometheus :9090]
     Grafana[Grafana :3000]
 
