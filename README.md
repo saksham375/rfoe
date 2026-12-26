@@ -167,6 +167,51 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
+### Netlify Deployment (Frontend Only)
+
+Netlify hosts the React + Vite frontend for free. The Rust backend must be
+deployed separately (Render, Fly.io, Railway, etc.) and the frontend points to
+it via `VITE_API_BASE`.
+
+#### Step 1: Deploy the Backend First
+
+Your Rust API must be live before the frontend can work:
+- **Render**: Follow `render.yaml` blueprint instructions
+- **Fly.io**: Follow `fly.toml` instructions
+- Verify: `curl https://your-api-host.com/healthz`
+
+#### Step 2: Connect to Netlify
+
+1. Go to https://app.netlify.com
+2. **Add new site** → **Import an existing project**
+3. Select repository: `saksham375/rfoe`
+4. Branch: `master`
+5. Netlify auto-detects `netlify.toml`:
+   - Build command: `cd frontend && npm install && npm run build`
+   - Publish directory: `frontend/dist`
+6. Click **Deploy site**
+
+#### Step 3: Set Environment Variables
+
+In Netlify dashboard: **Site settings → Environment variables**
+
+| Variable | Value |
+|----------|-------|
+| `VITE_API_BASE` | `https://your-backend-url.com` |
+| `VITE_MAPBOX_TOKEN` | `pk.your_token_here` |
+
+Get a free Mapbox token at: https://account.mapbox.com/access-tokens/
+
+#### Step 4: Verify
+
+Open your Netlify URL (e.g., `https://rfoe-frontend.netlify.app`):
+- Map loads without errors
+- Oslo → NYC route renders automatically (Golden Path, zero clicks)
+- Route stats show fuel / CO₂ estimates
+- Load slider triggers re-optimization
+
+---
+
 ---
 
 ## API Reference
