@@ -129,7 +129,7 @@ cd rfoe
 docker-compose up --build
 
 # 3. Open the app
-open http://localhost          # frontend (Mapbox visualizer)
+open http://localhost          # frontend (Leaflet/OpenStreetMap visualizer)
 open http://localhost:8080/swagger-ui   # REST docs
 open http://localhost:3000     # Grafana (admin / admin)
 open http://localhost:9090     # Prometheus
@@ -137,10 +137,8 @@ open http://localhost:9090     # Prometheus
 
 **Golden Path demo (zero clicks):** the API seeds 4 default vessels on first
 start, and the frontend auto-selects the first one — the Oslo → NYC route and
-fuel-intensity heatmap render immediately on first paint. The only manual step
-is a free Mapbox token (paste it into the in-app TokenBanner, or set
-`VITE_MAPBOX_TOKEN` in `frontend/.env` — get one at
-https://account.mapbox.com/access-tokens/).
+fuel-intensity heatmap render immediately on first paint. No API keys or tokens
+required — Leaflet + OpenStreetMap works out of the box.
 
 Ports exposed: REST `8080` · gRPC `50051` · Frontend `80` · Prometheus `9090` ·
 Grafana `3000` · Postgres `5432` · Redis `6379`.
@@ -162,7 +160,6 @@ DATABASE_URL=postgres://rfoe:rfoe@localhost:5432/rfoe \
 # Terminal 3 — Frontend
 cd frontend
 cp .env.example .env
-# add your Mapbox token to .env, then:
 npm install
 npm run dev      # http://localhost:5173
 ```
@@ -198,9 +195,6 @@ In Netlify dashboard: **Site settings → Environment variables**
 | Variable | Value |
 |----------|-------|
 | `VITE_API_BASE` | `https://your-backend-url.com` |
-| `VITE_MAPBOX_TOKEN` | `pk.your_token_here` |
-
-Get a free Mapbox token at: https://account.mapbox.com/access-tokens/
 
 #### Step 4: Verify
 
