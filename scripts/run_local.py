@@ -12,11 +12,10 @@ What it does:
   3. Creates the `rfoe` database if it doesn't exist.
   4. Builds the Rust API (`cargo build -p rfoe-api`).
   5. Starts the Axum REST + tonic gRPC server on :8080 / :50051.
-  6. Starts the Vite + React frontend on :5173.
+  6. Starts the Vite + React frontend on :5173 (Leaflet + OpenStreetMap).
   7. Prints the local URLs and waits until you press Ctrl+C.
 
-The only manual step: paste a free Mapbox token into the in-app TokenBanner
-(or set VITE_MAPBOX_TOKEN in frontend/.env) so the map tiles load.
+No API keys or tokens are required — Leaflet + OpenStreetMap works out of the box.
 
 Press Ctrl+C at any time to stop all services and clean up.
 """
@@ -47,6 +46,7 @@ DATABASE_URL = "postgres://rfoe:rfoe@localhost:5432/rfoe"
 REDIS_URL = "redis://localhost:6379"
 
 HEALTH_URL = f"http://localhost:{API_PORT}/healthz"
+FRONTEND_URL = f"http://localhost:{FRONTEND_PORT}/"
 
 # Colored terminal output helpers
 GREEN = "\033[92m"
@@ -263,7 +263,7 @@ def start_api() -> ProcessHandle:
 # ---------------------------------------------------------------------------
 
 def start_frontend() -> ProcessHandle:
-    step("Starting Vite + React frontend")
+    step("Starting Vite + React frontend (Leaflet + OpenStreetMap)")
     node_modules = FRONTEND_DIR / "node_modules"
     if not node_modules.exists():
         log("  node_modules missing; running npm install…", YELLOW)
@@ -324,15 +324,13 @@ def main() -> None:
     # Success banner
     # ------------------------------------------------------------------
     print(f"{BOLD}{GREEN}All services running!{RESET}\n")
-    print(f"  Frontend (Mapbox visualizer):  {BOLD}http://localhost:{FRONTEND_PORT}{RESET}")
-    print(f"  REST API + Swagger UI:         {BOLD}http://localhost:{API_PORT}/swagger-ui{RESET}")
-    print(f"  OpenAPI spec:                  {BOLD}http://localhost:{API_PORT}/api-docs/openapi.json{RESET}")
-    print(f"  gRPC endpoint:                 {BOLD}localhost:{GRPC_PORT}{RESET}\n")
+    print(f"  Frontend (Leaflet + OpenStreetMap): {BOLD}http://localhost:{FRONTEND_PORT}{RESET}")
+    print(f"  REST API + Swagger UI:              {BOLD}http://localhost:{API_PORT}/swagger-ui{RESET}")
+    print(f"  OpenAPI spec:                       {BOLD}http://localhost:{API_PORT}/api-docs/openapi.json{RESET}")
+    print(f"  gRPC endpoint:                      {BOLD}localhost:{GRPC_PORT}{RESET}\n")
     print(f"{YELLOW}Golden Path:{RESET} the Oslo → NYC route and fuel-intensity heatmap load "
           f"automatically with zero clicks.")
-    print(f"{YELLOW}Manual step:{RESET} paste a free Mapbox token into the in-app TokenBanner "
-          f"(or set VITE_MAPBOX_TOKEN in frontend/.env) so map tiles load.\n")
-    print(f"Get a free token at: https://account.mapbox.com/access-tokens/\n")
+    print(f"{YELLOW}No API keys needed:{RESET} Leaflet + OpenStreetMap works out of the box.\n")
     print(f"{BOLD}Press Ctrl+C to stop all services.{RESET}\n")
 
     # Keep the main process alive so background services keep running.
